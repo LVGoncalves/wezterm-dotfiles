@@ -12,7 +12,14 @@ local is_mac = triple:find('darwin') ~= nil
 -----------------------------------------------------------------------
 -- Look & feel
 -----------------------------------------------------------------------
-config.color_scheme = 'Catppuccin Mocha'
+-- Catppuccin Mocha with near-black background and tab bar instead of its blue-grey
+local scheme = wezterm.color.get_builtin_schemes()['Catppuccin Mocha']
+scheme.background = '#0c0c0c'
+scheme.tab_bar.background = '#0c0c0c'
+scheme.tab_bar.inactive_tab.bg_color = '#161616'
+scheme.tab_bar.inactive_tab_hover.bg_color = '#222222'
+config.color_schemes = { ['Catppuccin Mocha Black'] = scheme }
+config.color_scheme = 'Catppuccin Mocha Black'
 
 config.font = wezterm.font_with_fallback({
   { family = 'JetBrainsMono Nerd Font', weight = 'Medium' },
@@ -103,13 +110,15 @@ end)
 -- LEADER + Up/Down: make the window more / less see-through
 local base_opacity = config.window_background_opacity
 local function adjust_opacity(delta)
-  return wezterm.action_callback(function(window, _)
+  return function(window, _)
     local overrides = window:get_config_overrides() or {}
     local current = overrides.window_background_opacity or base_opacity
     overrides.window_background_opacity = math.max(0.1, math.min(1.0, current + delta))
     window:set_config_overrides(overrides)
-  end)
+  end
 end
+wezterm.on('opacity-up', adjust_opacity(0.05))
+wezterm.on('opacity-down', adjust_opacity(-0.05))
 
 -----------------------------------------------------------------------
 -- Right status: leader indicator, workspace, clock
@@ -142,8 +151,10 @@ config.keys = {
   --   ALT+E         split side by side      ALT+O         split top / bottom
   --   CTRL+SHIFT+W  close the current pane  ALT+Arrows    move between panes
   --   ALT+SHIFT+Arrows  resize the current pane
+  --   ALT+W         close pane, no prompt   ALT+K         list all shortcuts
   { key = 'e', mods = 'ALT', action = act.SplitHorizontal({ domain = 'CurrentPaneDomain' }) },
   { key = 'o', mods = 'ALT', action = act.SplitVertical({ domain = 'CurrentPaneDomain' }) },
+  { key = 'w', mods = 'ALT', action = act.CloseCurrentPane({ confirm = false }) },
   { key = 'W', mods = 'CTRL|SHIFT', action = act.CloseCurrentPane({ confirm = true }) },
   { key = 'LeftArrow', mods = 'ALT', action = act.ActivatePaneDirection('Left') },
   { key = 'RightArrow', mods = 'ALT', action = act.ActivatePaneDirection('Right') },
@@ -196,8 +207,8 @@ config.keys = {
   { key = 'y', mods = 'LEADER', action = act.ActivateCopyMode },
   { key = 'f', mods = 'LEADER', action = act.QuickSelect },     -- grab URLs, hashes, paths
   { key = 'o', mods = 'LEADER', action = act.EmitEvent('toggle-opacity') },
-  { key = 'UpArrow', mods = 'LEADER', action = adjust_opacity(0.05) },
-  { key = 'DownArrow', mods = 'LEADER', action = adjust_opacity(-0.05) },
+  { key = 'UpArrow', mods = 'LEADER', action = act.EmitEvent('opacity-up') },
+  { key = 'DownArrow', mods = 'LEADER', action = act.EmitEvent('opacity-down') },
   { key = 'P', mods = 'CTRL|SHIFT', action = act.ActivateCommandPalette },
 }
 
@@ -207,6 +218,22 @@ for i = 1, 9 do
     key = tostring(i), mods = 'LEADER', action = act.ActivateTab(i - 1),
   })
 end
+
+-- ALT+K: searchable list of every shortcut above (type to filter, Esc to close)
+local function describe(action)
+  if type(action) == 'string' then return action end
+  local name, arg = next(action)
+  if type(arg) == 'table' then arg = arg.description or arg.name or arg.flags end
+  return arg and (name .. '  ' .. tostring(arg)) or name
+end
+local shortcuts = {}
+for _, k in ipairs(config.keys) do
+  table.insert(shortcuts, { label = string.format('%-24s %s', k.mods .. '+' .. k.key, describe(k.action)) })
+end
+table.insert(config.keys, {
+  key = 'k', mods = 'ALT',
+  action = act.InputSelector({ title = 'Shortcuts', choices = shortcuts, fuzzy = true, action = act.Nop }),
+})
 
 config.key_tables = {
   resize_pane = {

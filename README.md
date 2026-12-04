@@ -1,6 +1,6 @@
 # WezTerm dotfiles
 
-Catppuccin Mocha WezTerm config for Windows, Linux and macOS.
+Catppuccin Mocha WezTerm config (with a near-black background) for Windows, Linux and macOS.
 
 ## Install
 
@@ -30,6 +30,7 @@ Installs WezTerm, JetBrainsMono Nerd Font and the config at `~/.config/wezterm/w
 | `Leader t` | Rename tab |
 | `Alt+e` / `Alt+o` | Split right / down |
 | `Ctrl+Shift+W` | Close pane |
+| `Alt+w` | Close pane, no prompt |
 | `Leader z` | Zoom pane |
 | `Alt+Arrow` | Focus pane |
 | `Alt+Shift+Arrow` | Resize pane |
@@ -40,4 +41,5 @@ Installs WezTerm, JetBrainsMono Nerd Font and the config at `~/.config/wezterm/w
 | `Leader o` | Toggle transparency |
 | `Leader Up` / `Leader Down` | More / less opaque |
 | `Ctrl+Shift+P` | Command palette |
+| `Alt+k` | List all shortcuts |
 | `Leader Ctrl+a` | Send `Ctrl+a` |
